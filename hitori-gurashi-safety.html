@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>あなたの日常、見られてるかも？</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+  :root {
+    --line-green: #06C755;
+    --line-green-dark: #05A847;
+    --bg: #87CEEB;
+    --chat-bg: #7ABDE0;
+    --bubble-me: #06C755;
+    --bubble-other: #ffffff;
+    --text-dark: #1a1a1a;
+    --text-light: #ffffff;
+    --danger: #FF3B30;
+    --warning: #FF9500;
+    --safe: #34C759;
+    --timestamp: rgba(0,0,0,0.45);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .phone-frame {
+    width: 100%;
+    max-width: 390px;
+    background: var(--bg);
+    border-radius: 44px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.1);
+    position: relative;
+    min-height: 844px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Status bar */
+  .status-bar {
+    background: rgba(255,255,255,0.15);
+    padding: 14px 24px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  /* LINE Header */
+  .line-header {
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(10px);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+
+  .back-btn {
+    font-size: 18px;
+    color: var(--line-green);
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .contact-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .contact-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+
+  .contact-sub {
+    font-size: 11px;
+    color: #888;
+  }
+
+  /* Chat area */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--chat-bg);
+    min-height: 500px;
+  }
+
+  .chat-area::-webkit-scrollbar { display: none; }
+
+  .date-divider {
+    text-align: center;
+    margin: 8px 0;
+  }
+
+  .date-divider span {
+    background: rgba(0,0,0,0.2);
+    color: white;
+    font-size: 11px;
+    padding: 3px 12px;
+    border-radius: 20px;
+  }
+
+  /* Message bubbles */
+  .msg-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .msg-row.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .msg-row.me {
+    flex-direction: row-reverse;
+  }
+
+  .msg-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bubble-wrap {
+    display: flex;
+    flex-direction: column;
+    max-width: 70%;
+  }
+
+  .msg-row.me .bubble-wrap {
+    align-items: flex-end;
+  }
+
+  .sender-name {
+    font-size: 11px;
+    color: rgba(0,0,0,0.5);
+    margin-bottom: 3px;
+    padding-left: 4px;
+  }
+
+  .bubble {
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-dark);
+    background: var(--bubble-other);
+    word-break: break-word;
+    position: relative;
+  }
+
+  .msg-row.me .bubble {
+    background: var(--bubble-me);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg-row:not(.me) .bubble {
+    border-bottom-left-radius: 4px;
+  }
+
+  .timestamp {
+    font-size: 10px;
+    color: var(--timestamp);
+    margin-top: 3px;
+    padding: 0 4px;
+  }
+
+  /* Image in bubble */
+  .bubble-img {
+    width: 200px;
+    height: 150px;
+    border-radius: 12px;
+    object-fit: cover;
+    cursor: pointer;
+  }
+
+  .photo-bubble {
+    padding: 4px;
+    background: var(--bubble-me);
+    border-radius: 16px;
+    border-bottom-right-radius: 4px;
+  }
+
+  /* 写真プレビュー（SNS投稿前） */
+  .photo-preview {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    width: 220px;
+    border: 1px solid #e0e0e0;
+  }
+
+  .photo-preview-img {
+    width: 100%;
+    height: 140px;
+    background: linear-gradient(135deg, #f5f5f5, #e0e0e0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    position: relative;
+  }
+
+  .photo-caption {
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #333;
+  }
+
+  /* 危険マーカー */
+  .danger-marker {
+    position: absolute;
+    background: var(--danger);
+    color: white;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    animation: pulse 1s infinite;
+    cursor: pointer;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,59,48,0.4); }
+    50% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(255,59,48,0); }
+  }
+
+  /* 解説パネル */
+  .alert-panel {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    margin: 4px 0;
+    border-left: 4px solid var(--danger);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.4s ease;
+    max-width: 85%;
+    align-self: center;
+  }
+
+  .alert-panel.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .alert-panel.warning {
+    border-left-color: var(--warning);
+  }
+
+  .alert-panel.safe {
+    border-left-color: var(--safe);
+    border-left-width: 4px;
+  }
+
+  .alert-header {
+    background: var(--danger);
+    color: white;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .alert-panel.warning .alert-header {
+    background: var(--warning);
+  }
+
+  .alert-panel.safe .alert-header {
+    background: var(--safe);
+  }
+
+  .alert-body {
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #333;
+  }
+
+  /* 選択肢 */
+  .choices-area {
+    padding: 12px;
+    background: rgba(255,255,255,0.3);
+    border-top: 1px solid rgba(255,255,255,0.4);
+  }
+
+  .choices-label {
+    font-size: 12px;
+    color: rgba(0,0,0,0.5);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .choice-btn {
+    background: white;
+    border: 2px solid var(--line-green);
+    color: var(--text-dark);
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    line-height: 1.4;
+  }
+
+  .choice-btn:active {
+    background: var(--line-green);
+    color: white;
+    transform: scale(0.98);
+  }
+
+  .choice-btn.selected {
+    background: var(--line-green);
+    color: white;
+    border-color: var(--line-green);
+  }
+
+  .choice-btn.wrong {
+    background: #ffe5e5;
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  /* 結果画面 */
+  .result-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 20px;
+    gap: 20px;
+    background: var(--chat-bg);
+    flex: 1;
+  }
+
+  .result-screen.show {
+    display: flex;
+  }
+
+  .result-icon {
+    font-size: 64px;
+    animation: bounce 0.6s ease;
+  }
+
+  @keyframes bounce {
+    0% { transform: scale(0); }
+    60% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+
+  .result-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: white;
+    text-align: center;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  .result-card {
+    background: white;
+    border-radius: 20px;
+    padding: 20px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+  }
+
+  .result-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #1a1a1a;
+  }
+
+  .result-card p {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #444;
+    margin-bottom: 10px;
+  }
+
+  .tip-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .tip-item:last-child { border-bottom: none; }
+
+  .tip-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .tip-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #333;
+  }
+
+  .restart-btn {
+    background: var(--line-green);
+    color: white;
+    border: none;
+    padding: 14px 40px;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(6,199,85,0.4);
+    transition: all 0.2s;
+  }
+
+  .restart-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* タイピングインジケーター */
+  .typing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .typing.show { opacity: 1; }
+
+  .typing-dots {
+    background: white;
+    padding: 10px 16px;
+    border-radius: 18px;
+    border-bottom-left-radius: 4px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    background: #aaa;
+    border-radius: 50%;
+    animation: typing 1.2s infinite;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typing {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); background: #666; }
+  }
+
+  /* スタート画面 */
+  .start-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 24px;
+    gap: 24px;
+    background: linear-gradient(180deg, #7ABDE0 0%, #5BA3CC 100%);
+  }
+
+  .start-logo {
+    font-size: 56px;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .start-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: white;
+    text-align: center;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    line-height: 1.4;
+  }
+
+  .start-subtitle {
+    font-size: 14px;
+    color: rgba(255,255,255,0.85);
+    text-align: center;
+    line-height: 1.7;
+    background: rgba(0,0,0,0.1);
+    padding: 16px 20px;
+    border-radius: 16px;
+  }
+
+  .start-btn {
+    background: var(--line-green);
+    color: white;
+    border: none;
+    padding: 16px 48px;
+    border-radius: 30px;
+    font-size: 17px;
+    font-weight: 700;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(6,199,85,0.5);
+    transition: all 0.2s;
+  }
+
+  .start-btn:active { transform: scale(0.97); }
+
+  .progress-dots {
+    display: flex;
+    gap: 8px;
+  }
+
+  .progress-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    transition: all 0.3s;
+  }
+
+  .progress-dot.active {
+    background: white;
+    width: 24px;
+    border-radius: 4px;
+  }
+
+  .chapter-label {
+    background: rgba(0,0,0,0.15);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+    align-self: center;
+    margin: 4px 0;
+  }
+</style>
+</head>
+<body>
+<div class="phone-frame" id="app">
+
+  <!-- スタート画面 -->
+  <div class="start-screen" id="startScreen">
+    <div class="start-logo">🏠</div>
+    <div class="start-title">あなたの日常、<br>見られてるかも？</div>
+    <div class="start-subtitle">
+      一人暮らしを始めたばかりの<strong>あなた</strong>が主人公。<br>
+      何気ない行動が、知らないうちに<br>危険を招いているかもしれない。<br><br>
+      <strong>友達とのLINEをのぞいてみよう。</strong>
+    </div>
+    <button class="start-btn" onclick="startGame()">体験スタート</button>
+    <div style="font-size:11px; color:rgba(255,255,255,0.6); text-align:center;">
+      ※これはフィクションの疑似体験です
+    </div>
+  </div>
+
+  <!-- メインゲーム画面 -->
+  <div id="gameScreen" style="display:none; flex-direction:column; flex:1;">
+    <div class="status-bar">
+      <span>19:32</span>
+      <span>📶 5G 🔋</span>
+    </div>
+
+    <div class="line-header">
+      <div class="back-btn">＜</div>
+      <div class="contact-info">
+        <div class="avatar">👧</div>
+        <div>
+          <div class="contact-name">さやか</div>
+          <div class="contact-sub">高校からの親友</div>
+        </div>
+      </div>
+      <div style="font-size:20px; color:#aaa;">📞</div>
+    </div>
+
+    <div class="progress-dots" style="padding:10px 16px; background:rgba(255,255,255,0.5); justify-content:center; display:flex;">
+      <div class="progress-dot active" id="dot0"></div>
+      <div class="progress-dot" id="dot1"></div>
+      <div class="progress-dot" id="dot2"></div>
+      <div class="progress-dot" id="dot3"></div>
+    </div>
+
+    <div class="chat-area" id="chatArea"></div>
+
+    <div class="choices-area" id="choicesArea" style="display:none;">
+      <div class="choices-label">▼ どうする？</div>
+      <div class="choices" id="choices"></div>
+    </div>
+  </div>
+
+  <!-- 結果画面 -->
+  <div class="result-screen" id="resultScreen">
+  </div>
+
+</div>
+
+<script>
+// ゲームデータ
+const chapters = [
+  // Chapter 1: SNS投稿
+  {
+    id: 0,
+    label: "Chapter 1：引っ越したばかりの朝",
+    messages: [
+      { type: "other", avatar: "👧", name: "さやか", text: "おはよ〜！引っ越しどうだった？新居の写真見せて！！", time: "10:02" },
+      { type: "me", text: "おはよ！やっと落ち着いたよ〜\nちょっと待って写真撮る", time: "10:04" },
+      { type: "me", isPhoto: true, photoEmoji: "🌅", photoCaption: "窓からの景色✨ 向かいのマンションも見えてる", time: "10:06" },
+      { type: "other", avatar: "👧", name: "さやか", text: "わあ！いい感じ〜！\nSNSに上げてよ！絶対映えるよ", time: "10:07" },
+    ],
+    alert: {
+      type: "danger",
+      title: "⚠️ 危険ポイント発見！",
+      text: "窓からの景色には「場所を特定できる情報」が映り込んでいる可能性があります。向かいのマンション、街並み、駅の案内板…。複数の写真を組み合わせると、住所を特定できることがあります。"
+    },
+    question: "さやかに「SNSに上げてよ」と言われた。どうする？",
+    choices: [
+      { text: "🤳 このままInstagramに投稿する！", correct: false, feedback: "この写真、実は危険かも…" },
+      { text: "✂️ 窓の外が映らないようにトリミングしてから投稿する", correct: true, feedback: "グッドアイデア！" },
+      { text: "🚫 一人暮らしの部屋の写真はSNSに上げない", correct: true, feedback: "完璧な判断！" },
+    ]
+  },
+
+  // Chapter 2: 位置情報
+  {
+    id: 1,
+    label: "Chapter 2：位置情報の罠",
+    messages: [
+      { type: "other", avatar: "👧", name: "さやか", text: "そういえば今朝の写真、Instaに上げてくれた？", time: "14:22" },
+      { type: "me", text: "上げたよ！かわいく撮れてた😊", time: "14:23" },
+      { type: "other", avatar: "👧", name: "さやか", text: "見た見た！位置情報もついてたよ？\n駅名バッチリ出てたけど", time: "14:25" },
+    ],
+    alert: {
+      type: "warning",
+      title: "📍 位置情報に注意！",
+      text: "スマホで撮った写真には「Exif情報」という撮影場所のデータが自動で記録されます。SNSに投稿するとき、設定によっては地図で場所が表示されることも。カメラアプリの位置情報をOFFに！"
+    },
+    question: "さやかに「駅名バッチリ出てたよ」と言われた。どうする？",
+    choices: [
+      { text: "「え、そんなの大丈夫でしょ〜」と気にしない", correct: false, feedback: "要注意！特定されやすくなるよ" },
+      { text: "すぐに投稿を削除して、位置情報をOFFにしてから再投稿する", correct: true, feedback: "正解！すぐ対処できた" },
+      { text: "カメラの位置情報設定をOFFにして、投稿も削除する", correct: true, feedback: "完璧！設定まで直した" },
+    ]
+  },
+
+  // Chapter 3: 鍵の油断
+  {
+    id: 2,
+    label: "Chapter 3：オートロックを過信しない",
+    messages: [
+      { type: "other", avatar: "👧", name: "さやか", text: "ねえ、宅配来たときどうしてる？", time: "19:11" },
+      { type: "me", text: "普通にドア開けてるよ？\nオートロックあるしマンションだし安心じゃん", time: "19:12" },
+      { type: "other", avatar: "👧", name: "さやか", text: "それが一番危ない！！\n知り合いが実際に遭ったんだけど\n宅配員のふりして入ってきたって", time: "19:13" },
+      { type: "other", avatar: "👧", name: "さやか", text: "オートロックって住民が開けたついでに一緒に入ってくる「共連れ」も普通にあるし\nドアを開けるときは絶対チェーンかけたままにして", time: "19:15" },
+    ],
+    alert: {
+      type: "danger",
+      title: "🚪 オートロックは万能じゃない！",
+      text: "「オートロックがあるから安心」は危険な思い込みです。①住民が開けたときに一緒に入る「共連れ」②宅配業者のふりをした不審者が玄関まで来ることがあります。ドアを開けるときは必ずチェーンをかけたまま対応しましょう。"
+    },
+    question: "インターホンが鳴った。「宅配です」と聞こえる。どうする？",
+    choices: [
+      { text: "マンションだし安心。そのままドアを開ける", correct: false, feedback: "これが一番危険！" },
+      { text: "インターホンのカメラで確認してからドアを開ける", correct: false, feedback: "惜しい！でもドアを開ける前にもう一手間" },
+      { text: "チェーンをかけたまま少し開けて、伝票を見せてもらう", correct: true, feedback: "正解！これが基本の対応" },
+    ]
+  },
+
+  // Chapter 4: まとめ
+  {
+    id: 3,
+    label: "Chapter 4：気づいたら守れる",
+    messages: [
+      { type: "other", avatar: "👧", name: "さやか", text: "なんか色々心配させてごめんね\nでも知っておくだけで全然違うから", time: "20:30" },
+      { type: "me", text: "ありがと、知らなかったこといっぱいあった\nSNSの写真とか全然意識してなかったわ", time: "20:31" },
+      { type: "other", avatar: "👧", name: "さやか", text: "最初の一人暮らしって何も知らないから\nちょっとの知識で全部防げることが多いよ\n\n気をつけてね🤗", time: "20:32" },
+      { type: "me", text: "うん！ありがとう\nこれから気をつける！", time: "20:33" },
+    ],
+    alert: null,
+    isLastChapter: true
+  }
+];
+
+let currentChapter = 0;
+let messageIndex = 0;
+let gameStarted = false;
+
+function startGame() {
+  document.getElementById('startScreen').style.display = 'none';
+  const gameScreen = document.getElementById('gameScreen');
+  gameScreen.style.display = 'flex';
+  showChapter(0);
+}
+
+function showChapter(chapterIdx) {
+  currentChapter = chapterIdx;
+  messageIndex = 0;
+  
+  // プログレス更新
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById('dot' + i);
+    dot.classList.toggle('active', i === chapterIdx);
+  }
+
+  // チャプターラベル追加
+  const chatArea = document.getElementById('chatArea');
+  const label = document.createElement('div');
+  label.className = 'chapter-label';
+  label.textContent = chapters[chapterIdx].label;
+  chatArea.appendChild(label);
+
+  showNextMessage();
+}
+
+function showNextMessage() {
+  const chapter = chapters[currentChapter];
+  
+  if (messageIndex >= chapter.messages.length) {
+    // メッセージ全部表示したら
+    if (chapter.alert) {
+      setTimeout(() => showAlert(chapter.alert, chapter.question, chapter.choices), 500);
+    } else if (chapter.isLastChapter) {
+      setTimeout(() => showResult(), 1000);
+    }
+    return;
+  }
+
+  const msg = chapter.messages[messageIndex];
+  const chatArea = document.getElementById('chatArea');
+
+  // タイピング表示
+  if (msg.type === 'other') {
+    const typingRow = document.createElement('div');
+    typingRow.className = 'msg-row typing show';
+    typingRow.innerHTML = `
+      <div class="msg-avatar">${msg.avatar}</div>
+      <div class="typing-dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    `;
+    chatArea.appendChild(typingRow);
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    setTimeout(() => {
+      chatArea.removeChild(typingRow);
+      addMessage(msg, chatArea);
+      messageIndex++;
+      setTimeout(showNextMessage, 600);
+    }, 1000 + Math.random() * 500);
+  } else {
+    setTimeout(() => {
+      addMessage(msg, chatArea);
+      messageIndex++;
+      setTimeout(showNextMessage, 400);
+    }, 300);
+  }
+}
+
+function addMessage(msg, chatArea) {
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + (msg.type === 'me' ? 'me' : '');
+
+  let avatarHtml = msg.type === 'other' ? `<div class="msg-avatar">${msg.avatar}</div>` : '';
+  let bubbleContent = '';
+
+  if (msg.isPhoto) {
+    bubbleContent = `
+      <div class="photo-bubble">
+        <div class="photo-preview">
+          <div class="photo-preview-img">${msg.photoEmoji}</div>
+          <div class="photo-caption">${msg.photoCaption}</div>
+        </div>
+      </div>
+    `;
+  } else {
+    bubbleContent = `<div class="bubble">${msg.text.replace(/\n/g, '<br>')}</div>`;
+  }
+
+  row.innerHTML = `
+    ${avatarHtml}
+    <div class="bubble-wrap">
+      ${msg.name ? `<div class="sender-name">${msg.name}</div>` : ''}
+      ${bubbleContent}
+      <div class="timestamp">${msg.time}</div>
+    </div>
+  `;
+
+  chatArea.appendChild(row);
+  
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      row.classList.add('show');
+      chatArea.scrollTop = chatArea.scrollHeight;
+    });
+  });
+}
+
+function showAlert(alert, question, choices) {
+  const chatArea = document.getElementById('chatArea');
+  
+  const panel = document.createElement('div');
+  panel.className = `alert-panel ${alert.type}`;
+  panel.innerHTML = `
+    <div class="alert-header">${alert.title}</div>
+    <div class="alert-body">${alert.text}</div>
+  `;
+  chatArea.appendChild(panel);
+  chatArea.scrollTop = chatArea.scrollHeight;
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      panel.classList.add('show');
+    });
+  });
+
+  setTimeout(() => {
+    showChoices(question, choices);
+  }, 800);
+}
+
+function showChoices(question, choices) {
+  const choicesArea = document.getElementById('choicesArea');
+  const choicesDiv = document.getElementById('choices');
+  
+  choicesDiv.innerHTML = `<div style="font-size:13px; font-weight:700; margin-bottom:8px; color:#333;">${question}</div>`;
+  
+  choices.forEach((choice, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = choice.text;
+    btn.onclick = () => selectChoice(idx, choices, btn);
+    choicesDiv.appendChild(btn);
+  });
+
+  choicesArea.style.display = 'block';
+  
+  const chatArea = document.getElementById('chatArea');
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function selectChoice(idx, choices, btn) {
+  const choice = choices[idx];
+  const allBtns = document.querySelectorAll('.choice-btn');
+  
+  allBtns.forEach(b => b.disabled = true);
+  
+  if (choice.correct) {
+    btn.classList.add('selected');
+  } else {
+    btn.classList.add('wrong');
+  }
+
+  // フィードバック表示
+  const chatArea = document.getElementById('chatArea');
+  const feedback = document.createElement('div');
+  feedback.className = `alert-panel ${choice.correct ? 'safe' : 'warning'} show`;
+  feedback.innerHTML = `
+    <div class="alert-header">${choice.correct ? '✅ ' + choice.feedback : '⚡ ' + choice.feedback}</div>
+    <div class="alert-body">${choice.correct ? 
+      'その判断が身を守ります。意識するだけで、リスクは大きく減らせます。' : 
+      '一見普通に見えても、危険につながることがあります。次のシーンを見てみましょう。'
+    }</div>
+  `;
+  chatArea.appendChild(feedback);
+  chatArea.scrollTop = chatArea.scrollHeight;
+
+  // 次のチャプターへ
+  setTimeout(() => {
+    document.getElementById('choicesArea').style.display = 'none';
+    document.getElementById('choices').innerHTML = '';
+    
+    const nextChapter = currentChapter + 1;
+    if (nextChapter < chapters.length) {
+      setTimeout(() => showChapter(nextChapter), 300);
+    }
+  }, 2000);
+}
+
+function showResult() {
+  document.getElementById('gameScreen').style.display = 'none';
+  const resultScreen = document.getElementById('resultScreen');
+  resultScreen.classList.add('show');
+  
+  resultScreen.innerHTML = `
+    <div class="result-icon">🏠✨</div>
+    <div class="result-title">体験完了！<br>あなたの日常を守ろう</div>
+    
+    <div class="result-card">
+      <h3>📌 今日覚えた3つのこと</h3>
+      <div class="tip-item">
+        <div class="tip-icon">📸</div>
+        <div class="tip-text"><strong>写真の映り込みに注意</strong><br>窓の外の景色・ポスト・表札が映った写真はSNSに上げない。位置情報はカメラでOFFに。</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">📍</div>
+        <div class="tip-text"><strong>写真の位置情報を消す</strong><br>スマホカメラの「位置情報を記録」をOFFにする。投稿前に確認する習慣を。</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">🚪</div>
+        <div class="tip-text"><strong>オートロックを過信しない</strong><br>チェーンをかけたまま対応。宅配は伝票を確認。共連れに注意。</div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>💬 知ることが最大の防犯</h3>
+      <p>被害に遭った多くの人が「まさか自分が」と言います。<br>
+      知識があれば、ほとんどの危険は防げます。<br>
+      一人暮らしを楽しく、安全に。</p>
+    </div>
+
+    <button class="restart-btn" onclick="restartGame()">もう一度体験する</button>
+    <div style="font-size:11px; color:rgba(255,255,255,0.6); text-align:center;">
+      ※このアプリはフィクションです<br>一人暮らしの安全意識向上のために作られました
+    </div>
+  `;
+}
+
+function restartGame() {
+  currentChapter = 0;
+  messageIndex = 0;
+  
+  document.getElementById('resultScreen').classList.remove('show');
+  document.getElementById('resultScreen').innerHTML = '';
+  
+  const chatArea = document.getElementById('chatArea');
+  chatArea.innerHTML = '';
+  
+  document.getElementById('choicesArea').style.display = 'none';
+  
+  document.getElementById('gameScreen').style.display = 'flex';
+  
+  showChapter(0);
+}
+</script>
+</body>
+</html>
